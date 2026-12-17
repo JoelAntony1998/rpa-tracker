@@ -1,5 +1,18 @@
 // Developer dashboard: attendance, assigned projects, and the required hours update before logout.
 let me = null; // { developer, projects, holidays }
+const openProjects = new Set(); // remembers which project dropdowns are open across refreshes
+
+// Keep track of dropdowns the developer opens or closes
+document.addEventListener(
+  'toggle',
+  (e) => {
+    const el = e.target;
+    if (!el.matches || !el.matches('details[data-project-id]')) return;
+    if (el.open) openProjects.add(el.dataset.projectId);
+    else openProjects.delete(el.dataset.projectId);
+  },
+  true
+);
 
 function localToday() {
   const d = new Date();
@@ -53,14 +66,18 @@ function renderProjects() {
         )
         .join('');
       return `
-        <article class="project">
-          <h3>${esc(p.name)}</h3>
-          <p class="empty">Start: ${p.startDate ? esc(p.startDate) : '-'} | Due: ${p.dueDate ? esc(p.dueDate) : '-'}</p>
+        <details class="project" data-project-id="${esc(p.id)}" ${openProjects.has(p.id) ? 'open' : ''}>
+          <summary class="project-summary">
+            <strong>${esc(p.name)}</strong>
+            <span>Start: ${p.startDate ? esc(p.startDate) : '-'} | Due: ${p.dueDate ? esc(p.dueDate) : '-'}</span>
+          </summary>
+          <div class="project-body">
           <table>
             <thead><tr><th>Milestone</th><th>Estimated (h)</th><th>Working days</th><th>Start</th><th>Due</th><th>Actual (h)</th><th>Remaining (h)</th></tr></thead>
             <tbody>${rows || '<tr><td colspan="7" class="empty">No milestones yet.</td></tr>'}</tbody>
           </table>
-        </article>`;
+          </div>
+        </details>`;
     })
     .join('');
 }

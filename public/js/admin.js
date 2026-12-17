@@ -1,5 +1,18 @@
 // Admin dashboard: developers, projects, milestones, holidays, and attendance.
 let state = { developers: [], projects: [], holidays: [] };
+const openProjects = new Set(); // remembers which project dropdowns are open across refreshes
+
+// Keep track of dropdowns the admin opens or closes
+document.addEventListener(
+  'toggle',
+  (e) => {
+    const el = e.target;
+    if (!el.matches || !el.matches('details[data-project-id]')) return;
+    if (el.open) openProjects.add(el.dataset.projectId);
+    else openProjects.delete(el.dataset.projectId);
+  },
+  true
+);
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -104,14 +117,15 @@ function projectCard(p) {
     .join('');
 
   return `
-    <article class="project">
-      <header class="project-head">
-        <h3>${esc(p.name)}</h3>
-        <div class="actions">
-          <span>Estimated: ${formatHours(estimated)} h | Actual: ${formatHours(actual)} h | Start: ${dateOrDash(p.startDate)} | Due: ${dateOrDash(p.dueDate)}</span>
-          <button type="button" class="danger" data-action="delete-project" data-id="${esc(p.id)}">Delete project</button>
-        </div>
-      </header>
+    <details class="project" data-project-id="${esc(p.id)}" ${openProjects.has(p.id) ? 'open' : ''}>
+      <summary class="project-summary">
+        <strong>${esc(p.name)}</strong>
+        <span>Estimated: ${formatHours(estimated)} h | Actual: ${formatHours(actual)} h | Start: ${dateOrDash(p.startDate)} | Due: ${dateOrDash(p.dueDate)}</span>
+      </summary>
+      <div class="project-body">
+      <div class="actions">
+        <button type="button" class="danger" data-action="delete-project" data-id="${esc(p.id)}">Delete project</button>
+      </div>
 
       <form class="inline-form" data-form="start" data-id="${esc(p.id)}">
         <label>Project start date
@@ -137,7 +151,8 @@ function projectCard(p) {
         <input name="estimatedHours" type="number" min="0" max="1000" step="0.25" placeholder="Estimated hours" required />
         <button type="submit">Add milestone</button>
       </form>
-    </article>`;
+      </div>
+    </details>`;
 }
 
 function renderProjects() {
