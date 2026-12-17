@@ -85,7 +85,7 @@ function projectCard(p) {
     .join('');
   const steps = p.subSteps
     .map(
-      (s) => `
+      (s, i, all) => `
       <tr>
         <td>${esc(s.name)}</td>
         <td>${formatHours(s.estimatedHours)}</td>
@@ -94,6 +94,8 @@ function projectCard(p) {
         <td>${dateOrDash(s.dueDate)}</td>
         <td>${formatHours(s.actualHours)}</td>
         <td class="actions">
+          <button type="button" class="secondary" data-action="move-step" data-direction="up" data-project="${esc(p.id)}" data-id="${esc(s.id)}" ${i === 0 ? 'disabled' : ''}>Up</button>
+          <button type="button" class="secondary" data-action="move-step" data-direction="down" data-project="${esc(p.id)}" data-id="${esc(s.id)}" ${i === all.length - 1 ? 'disabled' : ''}>Down</button>
           <button type="button" data-action="edit-step" data-project="${esc(p.id)}" data-id="${esc(s.id)}">Edit estimate</button>
           <button type="button" class="danger" data-action="delete-step" data-project="${esc(p.id)}" data-id="${esc(s.id)}">Delete</button>
         </td>
@@ -188,6 +190,10 @@ document.addEventListener('click', async (e) => {
     } else if (action === 'delete-project') {
       if (!confirm('Delete this project and all its milestones?')) return;
       await api('DELETE', `/api/admin/projects/${id}`);
+    } else if (action === 'move-step') {
+      await api('POST', `/api/admin/projects/${projectId}/substeps/${id}/move`, {
+        direction: btn.dataset.direction,
+      });
     } else if (action === 'edit-step') {
       const step = findStep(projectId, id);
       const hours = prompt('Estimated hours', step.estimatedHours);

@@ -2,7 +2,13 @@
 const express = require('express');
 const store = require('../store');
 const { httpError } = require('../errors');
-const { setAttendance, requireHours, roundHours, publicDeveloper, withSchedule } = require('../rules');
+const {
+  setAttendance,
+  requireHours,
+  setDeveloperHours,
+  publicDeveloper,
+  withSchedule,
+} = require('../rules');
 
 const router = express.Router();
 
@@ -14,7 +20,16 @@ router.get('/me', (req, res) => {
 
   const projects = db.projects
     .filter((p) => p.assignedDeveloperIds.includes(me.id))
-    .map((p) => withSchedule(db, p));
+    .map((p) =>
+      withSchedule(db, {
+        ...p,
+        // Send only this developer's own hours. Other developers' entries stay private.
+        subSteps: p.subSteps.map(({ hoursByDeveloper, ...step }) => ({
+          ...step,
+          myHours: hoursByDeveloper?.[me.id] || 0,
+        })),
+      })
+    );
   res.json({ developer: publicDeveloper(me), projects, holidays: db.holidays });
 });
 
@@ -45,7 +60,6 @@ router.post('/hours', async (req, res, next) => {
 
       for (const entry of entries) {
         const hours = requireHours(entry?.hours, 'Hours');
-        if (hours === 0) continue;
 
         const project = db.projects.find(
           (p) => p.id === entry.projectId && p.assignedDeveloperIds.includes(devId)
@@ -55,7 +69,8 @@ router.post('/hours', async (req, res, next) => {
         const step = project.subSteps.find((s) => s.id === entry.subStepId);
         if (!step) throw httpError(400, 'Milestone not found.');
 
-        step.actualHours = roundHours(step.actualHours + hours);
+        // Replaces this developer's previous entry for the milestone (no adding up)
+        setDeveloperHours(step, devId, hours);
       }
     });
 

@@ -87,7 +87,7 @@ document.getElementById('logout-btn').addEventListener('click', () => {
         (s) => `
         <label class="hours-row">
           <span>${esc(p.name)} - ${esc(s.name)}</span>
-          <input type="number" min="0" max="1000" step="0.25" value="0"
+          <input type="number" min="0" max="1000" step="0.25" value="${formatHours(s.myHours || 0)}"
                  data-project="${esc(p.id)}" data-step="${esc(s.id)}" />
         </label>`
       )

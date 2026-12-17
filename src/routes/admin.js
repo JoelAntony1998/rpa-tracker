@@ -230,6 +230,40 @@ router.delete('/projects/:id/substeps/:stepId', async (req, res, next) => {
   }
 });
 
+// Moves a milestone one place up or down. The order drives the schedule, so dates update.
+router.post('/projects/:id/substeps/:stepId/move', async (req, res, next) => {
+  try {
+    const direction = req.body?.direction;
+    if (direction !== 'up' && direction !== 'down') {
+      throw httpError(400, 'Direction must be up or down.');
+    }
+    const { id, stepId } = req.params;
+
+    const current = findProject(store.read(), id);
+    const index = current.subSteps.findIndex((s) => s.id === stepId);
+    if (index === -1) throw httpError(404, 'Milestone not found.');
+    const target = direction === 'up' ? index - 1 : index + 1;
+
+    // Already at the top or bottom: nothing to change
+    if (target >= 0 && target < current.subSteps.length) {
+      await store.mutate('Reorder milestone', (db) => {
+        // Look up the position again inside the save, in case the data changed
+        const steps = findProject(db, id).subSteps;
+        const at = steps.findIndex((s) => s.id === stepId);
+        const to = direction === 'up' ? at - 1 : at + 1;
+        if (at === -1) throw httpError(404, 'Milestone not found.');
+        if (to < 0 || to >= steps.length) return;
+        [steps[at], steps[to]] = [steps[to], steps[at]];
+      });
+    }
+
+    const db = store.read();
+    res.json({ project: withSchedule(db, findProject(db, id)) });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // ---------- holiday master ----------
 
 router.get('/holidays', (req, res) => {

@@ -128,6 +128,22 @@ function withSchedule(db, project) {
   return { ...project, startDate: project.startDate || null, dueDate, subSteps };
 }
 
+// Sets one developer's total hours on a milestone. A new entry replaces the previous one.
+// actualHours = the sum of every developer's entry, plus any older hours that were
+// recorded before per-developer tracking existed.
+function setDeveloperHours(step, developerId, hours) {
+  step.hoursByDeveloper = step.hoursByDeveloper || {};
+  const sumOf = (map) => Object.values(map).reduce((total, h) => total + h, 0);
+
+  const legacyHours = Math.max(0, roundHours((step.actualHours || 0) - sumOf(step.hoursByDeveloper)));
+  if (hours === 0) {
+    delete step.hoursByDeveloper[developerId];
+  } else {
+    step.hoursByDeveloper[developerId] = hours;
+  }
+  step.actualHours = roundHours(legacyHours + sumOf(step.hoursByDeveloper));
+}
+
 // Removes the password hash before a developer record is sent to the browser
 function publicDeveloper(dev) {
   const { passwordHash, ...rest } = dev;
@@ -147,5 +163,6 @@ module.exports = {
   publicDeveloper,
   scheduleProject,
   withSchedule,
+  setDeveloperHours,
   WORKING_HOURS_PER_DAY,
 };
