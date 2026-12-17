@@ -2,7 +2,7 @@
 const express = require('express');
 const store = require('../store');
 const { httpError } = require('../errors');
-const { setAttendance, requireHours, roundHours, publicDeveloper } = require('../rules');
+const { setAttendance, requireHours, roundHours, publicDeveloper, withSchedule } = require('../rules');
 
 const router = express.Router();
 
@@ -12,7 +12,9 @@ router.get('/me', (req, res) => {
   const me = db.developers.find((d) => d.id === req.session.user.id);
   if (!me || !me.active) return res.status(403).json({ error: 'This account is not available.' });
 
-  const projects = db.projects.filter((p) => p.assignedDeveloperIds.includes(me.id));
+  const projects = db.projects
+    .filter((p) => p.assignedDeveloperIds.includes(me.id))
+    .map((p) => withSchedule(db, p));
   res.json({ developer: publicDeveloper(me), projects, holidays: db.holidays });
 });
 

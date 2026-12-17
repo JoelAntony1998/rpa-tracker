@@ -44,6 +44,9 @@ function renderProjects() {
           <tr>
             <td>${esc(s.name)}</td>
             <td>${formatHours(s.estimatedHours)}</td>
+            <td>${s.workingDays ?? '-'}</td>
+            <td>${s.startDate ? esc(s.startDate) : '-'}</td>
+            <td>${s.dueDate ? esc(s.dueDate) : '-'}</td>
             <td>${formatHours(s.actualHours)}</td>
             <td>${formatHours(Math.max(0, s.estimatedHours - s.actualHours))}</td>
           </tr>`
@@ -52,9 +55,10 @@ function renderProjects() {
       return `
         <article class="project">
           <h3>${esc(p.name)}</h3>
+          <p class="empty">Start: ${p.startDate ? esc(p.startDate) : '-'} | Due: ${p.dueDate ? esc(p.dueDate) : '-'}</p>
           <table>
-            <thead><tr><th>Milestone</th><th>Estimated (h)</th><th>Actual (h)</th><th>Remaining (h)</th></tr></thead>
-            <tbody>${rows || '<tr><td colspan="4" class="empty">No milestones yet.</td></tr>'}</tbody>
+            <thead><tr><th>Milestone</th><th>Estimated (h)</th><th>Working days</th><th>Start</th><th>Due</th><th>Actual (h)</th><th>Remaining (h)</th></tr></thead>
+            <tbody>${rows || '<tr><td colspan="7" class="empty">No milestones yet.</td></tr>'}</tbody>
           </table>
         </article>`;
     })

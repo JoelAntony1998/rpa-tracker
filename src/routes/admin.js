@@ -12,11 +12,18 @@ const {
   requireHours,
   setAttendance,
   publicDeveloper,
+  withSchedule,
 } = require('../rules');
 
 const router = express.Router();
 
 // ---------- helpers ----------
+
+// Empty value clears the date; otherwise it must be a valid YYYY-MM-DD date
+function optionalDate(value) {
+  if (value === undefined || value === null || value === '') return null;
+  return requireDate(value);
+}
 
 function findProject(db, id) {
   const project = db.projects.find((p) => p.id === id);
@@ -109,45 +116,53 @@ router.post('/developers/:id/attendance', async (req, res, next) => {
 
 // ---------- projects ----------
 
+// Each project includes its computed milestone start and due dates
 router.get('/projects', (req, res) => {
-  res.json({ projects: store.read().projects });
+  const db = store.read();
+  res.json({ projects: db.projects.map((p) => withSchedule(db, p)) });
 });
 
 router.post('/projects', async (req, res, next) => {
   try {
     const name = requireText(req.body?.name, 'Project name', 150);
     const assigned = req.body?.assignedDeveloperIds ?? [];
+    const startDate = optionalDate(req.body?.startDate);
 
     const project = await store.mutate('Add project', (db) => {
       const created = {
         id: randomUUID(),
         name,
+        startDate,
         assignedDeveloperIds: checkDeveloperIds(db, assigned),
         subSteps: [],
       };
       db.projects.push(created);
       return created;
     });
-    res.status(201).json({ project });
+    res.status(201).json({ project: withSchedule(store.read(), project) });
   } catch (err) {
     next(err);
   }
 });
 
-// Rename a project or change the assigned developers
+// Rename a project, change its start date, or change the assigned developers
 router.put('/projects/:id', async (req, res, next) => {
   try {
-    const updated = await store.mutate('Update project', (db) => {
-      const project = findProject(db, req.params.id);
+    const { id } = req.params;
+    await store.mutate('Update project', (db) => {
+      const project = findProject(db, id);
       if (req.body?.name !== undefined) {
         project.name = requireText(req.body.name, 'Project name', 150);
+      }
+      if (req.body?.startDate !== undefined) {
+        project.startDate = optionalDate(req.body.startDate);
       }
       if (req.body?.assignedDeveloperIds !== undefined) {
         project.assignedDeveloperIds = checkDeveloperIds(db, req.body.assignedDeveloperIds);
       }
-      return project;
     });
-    res.json({ project: updated });
+    const db = store.read();
+    res.json({ project: withSchedule(db, findProject(db, id)) });
   } catch (err) {
     next(err);
   }

@@ -3,6 +3,7 @@ const { httpError } = require('./errors');
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const APP_TIMEZONE = process.env.APP_TIMEZONE || 'UTC';
+const WORKING_HOURS_PER_DAY = Number(process.env.WORKING_HOURS_PER_DAY) || 8;
 
 function isValidDate(value) {
   if (typeof value !== 'string' || !DATE_RE.test(value)) return false;
@@ -81,6 +82,52 @@ function setAttendance(db, developerId, date, status) {
   dev.attendance[date] = status;
 }
 
+function addDays(dateStr, days) {
+  const d = new Date(`${dateStr}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+// Moves forward to the next working day (skips weekends and holidays)
+function nextWorkingDay(db, dateStr) {
+  let d = dateStr;
+  for (let i = 0; i < 400; i++) {
+    if (isWorkingDay(db, d)) return d;
+    d = addDays(d, 1);
+  }
+  throw httpError(500, 'Could not find a working day in the calendar.');
+}
+
+// Works out each milestone's start and due date from the project's start date.
+// Milestones run one after another in the order listed. A milestone takes
+// ceil(hours / WORKING_HOURS_PER_DAY) working days, with a minimum of 1.
+function scheduleProject(db, project) {
+  if (!project.startDate) {
+    return project.subSteps.map(() => ({ startDate: null, dueDate: null, workingDays: null }));
+  }
+
+  let cursor = nextWorkingDay(db, project.startDate);
+  return project.subSteps.map((step) => {
+    const workingDays = Math.max(1, Math.ceil(step.estimatedHours / WORKING_HOURS_PER_DAY));
+    const startDate = cursor;
+    let dueDate = startDate;
+    for (let counted = 1; counted < workingDays; counted++) {
+      dueDate = nextWorkingDay(db, addDays(dueDate, 1));
+    }
+    cursor = nextWorkingDay(db, addDays(dueDate, 1));
+    return { startDate, dueDate, workingDays };
+  });
+}
+
+// Returns the project with its computed schedule. The schedule is not stored in db.json,
+// so holiday or hour changes update every date automatically.
+function withSchedule(db, project) {
+  const schedule = scheduleProject(db, project);
+  const subSteps = project.subSteps.map((s, i) => ({ ...s, ...schedule[i] }));
+  const dueDate = subSteps.length ? subSteps[subSteps.length - 1].dueDate : null;
+  return { ...project, startDate: project.startDate || null, dueDate, subSteps };
+}
+
 // Removes the password hash before a developer record is sent to the browser
 function publicDeveloper(dev) {
   const { passwordHash, ...rest } = dev;
@@ -98,4 +145,7 @@ module.exports = {
   roundHours,
   setAttendance,
   publicDeveloper,
+  scheduleProject,
+  withSchedule,
+  WORKING_HOURS_PER_DAY,
 };

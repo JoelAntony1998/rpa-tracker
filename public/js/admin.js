@@ -76,6 +76,7 @@ function renderDevelopers() {
 function projectCard(p) {
   const estimated = sum(p.subSteps, 'estimatedHours');
   const actual = sum(p.subSteps, 'actualHours');
+  const dateOrDash = (value) => (value ? esc(value) : '-');
   const devOptions = state.developers
     .map(
       (d) =>
@@ -88,6 +89,9 @@ function projectCard(p) {
       <tr>
         <td>${esc(s.name)}</td>
         <td>${formatHours(s.estimatedHours)}</td>
+        <td>${s.workingDays ?? '-'}</td>
+        <td>${dateOrDash(s.startDate)}</td>
+        <td>${dateOrDash(s.dueDate)}</td>
         <td>${formatHours(s.actualHours)}</td>
         <td class="actions">
           <button type="button" data-action="edit-step" data-project="${esc(p.id)}" data-id="${esc(s.id)}">Edit estimate</button>
@@ -102,10 +106,17 @@ function projectCard(p) {
       <header class="project-head">
         <h3>${esc(p.name)}</h3>
         <div class="actions">
-          <span>Estimated: ${formatHours(estimated)} h | Actual: ${formatHours(actual)} h</span>
+          <span>Estimated: ${formatHours(estimated)} h | Actual: ${formatHours(actual)} h | Start: ${dateOrDash(p.startDate)} | Due: ${dateOrDash(p.dueDate)}</span>
           <button type="button" class="danger" data-action="delete-project" data-id="${esc(p.id)}">Delete project</button>
         </div>
       </header>
+
+      <form class="inline-form" data-form="start" data-id="${esc(p.id)}">
+        <label>Project start date
+          <input type="date" name="startDate" value="${esc(p.startDate || '')}" />
+        </label>
+        <button type="submit">Save start date</button>
+      </form>
 
       <form class="inline-form" data-form="assign" data-id="${esc(p.id)}">
         <label>Assigned developers
@@ -115,7 +126,7 @@ function projectCard(p) {
       </form>
 
       <table>
-        <thead><tr><th>Milestone</th><th>Estimated (h)</th><th>Actual (h)</th><th></th></tr></thead>
+        <thead><tr><th>Milestone</th><th>Estimated (h)</th><th>Working days</th><th>Start</th><th>Due</th><th>Actual (h)</th><th></th></tr></thead>
         <tbody>${steps || '<tr><td colspan="4" class="empty">No milestones yet.</td></tr>'}</tbody>
       </table>
 
@@ -223,6 +234,7 @@ document.addEventListener('submit', async (e) => {
     } else if (key === 'project-form') {
       await api('POST', '/api/admin/projects', {
         name: fd.get('name'),
+        startDate: fd.get('startDate') || null,
         assignedDeveloperIds: fd.getAll('assignedDeveloperIds'),
       });
     } else if (key === 'holiday-form') {
@@ -231,6 +243,10 @@ document.addEventListener('submit', async (e) => {
       await api('POST', `/api/admin/developers/${fd.get('developerId')}/attendance`, {
         date: fd.get('date'),
         status: fd.get('status'),
+      });
+    } else if (key === 'start') {
+      await api('PUT', `/api/admin/projects/${form.dataset.id}`, {
+        startDate: fd.get('startDate') || null,
       });
     } else if (key === 'assign') {
       await api('PUT', `/api/admin/projects/${form.dataset.id}`, {
