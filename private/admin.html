@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin - RPA Tracker</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>RPA Tracker - Admin</h1>
+    <div>
+      <button type="button" class="secondary" data-action="logout">Log out</button>
+    </div>
+  </header>
+
+  <main>
+    <p id="global-msg" class="msg" role="status"></p>
+
+    <section class="card">
+      <h2>Developers</h2>
+      <form id="developer-form" class="inline-form">
+        <input name="name" placeholder="Name" required />
+        <input name="email" type="email" placeholder="Email" required />
+        <input name="password" type="password" placeholder="Temporary password (8+ characters)" minlength="8" required />
+        <button type="submit">Add developer</button>
+      </form>
+      <div id="developers"></div>
+    </section>
+
+    <section class="card">
+      <h2>Projects</h2>
+      <form id="project-form" class="stack-form">
+        <input name="name" placeholder="Project name" required />
+        <fieldset>
+          <legend>Assign developers (Ctrl or Cmd to pick several)</legend>
+          <select name="assignedDeveloperIds" multiple size="4" data-developer-select></select>
+        </fieldset>
+        <div><button type="submit">Create project</button></div>
+      </form>
+      <div id="projects"></div>
+    </section>
+
+    <section class="card">
+      <h2>Holiday master</h2>
+      <form id="holiday-form" class="inline-form">
+        <input name="date" type="date" required />
+        <input name="name" placeholder="Holiday name" required />
+        <button type="submit">Add holiday</button>
+      </form>
+      <div id="holidays"></div>
+    </section>
+
+    <section class="card">
+      <h2>Mark attendance</h2>
+      <form id="admin-attendance-form" class="inline-form">
+        <select name="developerId" data-developer-select required></select>
+        <input name="date" type="date" required />
+        <select name="status">
+          <option value="present">Present</option>
+          <option value="absent">Absent</option>
+        </select>
+        <button type="submit">Save</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

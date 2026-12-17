@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Tracker - RPA Tracker</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>RPA Tracker</h1>
+    <div>
+      <span id="who"></span>
+      <button type="button" id="logout-btn" class="secondary">Log out</button>
+    </div>
+  </header>
+
+  <main>
+    <p id="global-msg" class="msg" role="status"></p>
+
+    <section class="card">
+      <h2>My attendance</h2>
+      <form id="attendance-form" class="inline-form">
+        <input type="date" id="attendance-date" required />
+        <button type="submit" name="status" value="present">Mark present</button>
+        <button type="submit" name="status" value="absent" class="secondary">Mark absent</button>
+      </form>
+      <div id="attendance-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>My projects</h2>
+      <div id="projects"></div>
+    </section>
+  </main>
+
+  <dialog id="hours-dialog">
+    <form id="hours-form" class="stack-form">
+      <h2>Log your hours before logging out</h2>
+      <p>Enter the hours you spent on each milestone in this session.</p>
+      <div id="hours-fields"></div>
+      <p id="hours-msg" class="msg" role="alert"></p>
+      <div class="actions">
+        <button type="button" id="cancel-hours" class="secondary">Cancel</button>
+        <button type="submit">Save hours and log out</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/js/common.js"></script>
+  <script src="/js/dev.js"></script>
+</body>
+</html>
